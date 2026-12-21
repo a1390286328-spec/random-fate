@@ -16,21 +16,37 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Install Godot 4.3 export templates
+        run: |
+          set -eux
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$TEMPLATE_DIR" /tmp/godot-templates
+          curl -fL "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o /tmp/godot-export-templates.tpz
+          unzip -q /tmp/godot-export-templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$TEMPLATE_DIR/"
+          test -f "$TEMPLATE_DIR/windows_release_x86_64.exe"
+
       - name: Validate project
         run: godot --headless --editor --path . --quit
+
       - name: Export Windows x86_64
         run: |
           mkdir -p build/windows
           godot --headless --path . --export-release "Windows Desktop" build/windows/RandomFate.exe
+          test -f build/windows/RandomFate.exe
+
       - name: Package
         run: |
           cd build/windows
           zip -r ../../RandomFate-Windows-x86_64.zip .
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: RandomFate-Windows-x86_64
           path: RandomFate-Windows-x86_64.zip
+
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
